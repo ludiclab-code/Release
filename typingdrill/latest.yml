@@ -1,0 +1,8 @@
+version: 0.1.0
+files:
+  - url: https://github.com/ludiclab-code/Release/releases/download/typingdrill-v0.1.0/TypingDrill-Setup-0.1.0.exe
+    sha512: uA/AEaEckvO1iBnsKdyBG+2xi/bVqms1q7JXO/6cXJRQdgctF59FbpuEVF1lMSdFEmmsCZVvFsE847NvvmCBiQ==
+    size: 122385858
+path: https://github.com/ludiclab-code/Release/releases/download/typingdrill-v0.1.0/TypingDrill-Setup-0.1.0.exe
+sha512: uA/AEaEckvO1iBnsKdyBG+2xi/bVqms1q7JXO/6cXJRQdgctF59FbpuEVF1lMSdFEmmsCZVvFsE847NvvmCBiQ==
+releaseDate: '2026-12-30T06:53:18.000Z'
