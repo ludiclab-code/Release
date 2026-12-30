@@ -1,0 +1,83 @@
+# 릴리스를 공개하면, 그 앱의 폴더에 있는 latest.yml을 그 버전으로 바꾼다. 앱은 이 파일을 보고 새 버전을 찾는다.
+# 태그는 <앱>-v<버전>이다. 예: typingdrill-v1.0.1 → typingdrill/latest.yml
+name: latest
+
+on:
+  release:
+    types: [published]
+  # 이 파일을 고친 뒤나, 시험용 표시를 끈 뒤에 손으로 돌린다. Re-run은 처음 때의 파일로 다시 돈다.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 공개한 릴리스의 태그 (예 typingdrill-v1.0.1)
+        required: true
+
+permissions:
+  contents: write # latest.yml 바꾸기
+
+jobs:
+  latest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: latest.yml 바꾸기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          if ! [[ "$TAG" =~ ^([a-z0-9]+(-[a-z0-9]+)*)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "태그가 <앱>-v<버전>이 아닙니다: $TAG"
+            exit 1
+          fi
+          app="${BASH_REMATCH[1]}"
+          version="${BASH_REMATCH[3]}"
+
+          hidden=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')
+          if [ "$hidden" != false ]; then
+            echo "초안이나 시험용(pre-release)은 앱에 알리지 않습니다."
+            exit 0
+          fi
+
+          release=$(mktemp -d)
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$release"
+          new="$release/latest.yml"
+          if [ ! -f "$new" ]; then
+            echo "latest.yml이 없는 릴리스입니다. 자동 업데이트를 쓰지 않는 앱이라 할 일이 없습니다."
+            exit 0
+          fi
+
+          # 버전 정보가 이 릴리스의 파일을 가리키고, 파일의 내용과 맞는지 본다.
+          trap 'echo "latest.yml이 이 릴리스의 파일과 맞지 않습니다."' ERR
+          url=$(sed -n 's/^  - url: //p' "$new")
+          file="${url##*/}"
+          [ "$(sed -n 's/^version: //p' "$new")" = "$version" ]
+          [ "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file" ]
+          [ "$(sed -n 's/^    sha512: //p' "$new")" = "$(openssl dgst -sha512 -binary "$release/$file" | base64 -w0)" ]
+          [ "$(sed -n 's/^    size: //p' "$new")" = "$(stat -c %s "$release/$file")" ]
+
+          trap - ERR
+
+          if [ -f "$app/latest.yml" ]; then
+            now=$(sed -n 's/^version: //p' "$app/latest.yml")
+            if [ "$(printf '%s\n%s\n' "$now" "$version" | sort -V | tail -n 1)" = "$now" ]; then
+              echo "지금 버전($now)보다 높지 않아 바꾸지 않습니다: $version"
+              exit 0
+            fi
+          fi
+
+          mkdir -p "$app"
+          cp "$new" "$app/latest.yml"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$app/latest.yml"
+          git commit -m "$app $version"
+          # 다른 앱의 릴리스가 그사이 올렸으면 그 위에 다시 올린다.
+          for _ in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1
