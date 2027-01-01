@@ -1,5 +1,5 @@
-# 릴리스를 공개하면, 그 앱의 폴더에 있는 latest.yml을 그 버전으로 바꾼다. 앱은 이 파일을 보고 새 버전을 찾는다.
-# 태그는 <앱>-v<버전>이다. 예: typingdrill-v1.0.1 → typingdrill/latest.yml
+# 릴리스를 공개하면, 그 앱의 폴더에 있는 latest.json을 그 버전으로 바꾼다. 앱은 이 파일을 보고 새 버전을 찾는다.
+# 태그는 <앱>-v<버전>이다. 예: typingdrill-v1.0.1 → typingdrill/latest.json
 name: latest
 
 on:
@@ -13,7 +13,7 @@ on:
         required: true
 
 permissions:
-  contents: write # latest.yml 바꾸기
+  contents: write # latest.json 바꾸기
 
 jobs:
   latest:
@@ -24,7 +24,7 @@ jobs:
         with:
           ref: main
 
-      - name: latest.yml 바꾸기
+      - name: latest.json 바꾸기
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.event.release.tag_name }}
@@ -44,25 +44,27 @@ jobs:
 
           release=$(mktemp -d)
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$release"
-          new="$release/latest.yml"
+          new="$release/latest.json"
           if [ ! -f "$new" ]; then
-            echo "latest.yml이 없는 릴리스입니다. 자동 업데이트를 쓰지 않는 앱이라 할 일이 없습니다."
+            echo "latest.json이 없는 릴리스입니다. 자동 업데이트를 쓰지 않는 앱이라 할 일이 없습니다."
             exit 0
           fi
 
-          # 버전 정보가 이 릴리스의 파일을 가리키고, 파일의 내용과 맞는지 본다.
-          trap 'echo "latest.yml이 이 릴리스의 파일과 맞지 않습니다."' ERR
-          url=$(sed -n 's/^  - url: //p' "$new")
-          file="${url##*/}"
-          [ "$(sed -n 's/^version: //p' "$new")" = "$version" ]
-          [ "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file" ]
-          [ "$(sed -n 's/^    sha512: //p' "$new")" = "$(openssl dgst -sha512 -binary "$release/$file" | base64 -w0)" ]
-          [ "$(sed -n 's/^    size: //p' "$new")" = "$(stat -c %s "$release/$file")" ]
-
+          # 버전 정보가 이 릴리스의 파일을 가리키고, 적힌 서명이 그 파일의 서명(.sig)인지 본다.
+          trap 'echo "latest.json이 이 릴리스의 파일과 맞지 않습니다."' ERR
+          [ "$(jq -r .version "$new")" = "$version" ]
+          files=$(jq -er '.platforms[] | "\(.url) \(.signature)"' "$new")
+          while read -r url signature; do
+            file="${url##*/}"
+            [ "$url" = "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file" ]
+            [ -s "$release/$file" ]
+            [ -s "$release/$file.sig" ]
+            [ "$signature" = "$(cat "$release/$file.sig")" ]
+          done <<< "$files"
           trap - ERR
 
-          if [ -f "$app/latest.yml" ]; then
-            now=$(sed -n 's/^version: //p' "$app/latest.yml")
+          if [ -f "$app/latest.json" ]; then
+            now=$(jq -er .version "$app/latest.json")
             if [ "$(printf '%s\n%s\n' "$now" "$version" | sort -V | tail -n 1)" = "$now" ]; then
               echo "지금 버전($now)보다 높지 않아 바꾸지 않습니다: $version"
               exit 0
@@ -70,10 +72,10 @@ jobs:
           fi
 
           mkdir -p "$app"
-          cp "$new" "$app/latest.yml"
+          cp "$new" "$app/latest.json"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add "$app/latest.yml"
+          git add "$app/latest.json"
           git commit -m "$app $version"
           # 다른 앱의 릴리스가 그사이 올렸으면 그 위에 다시 올린다.
           for _ in 1 2 3; do
