@@ -1,10 +1,10 @@
 {
-  "version": "0.2.0",
-  "pub_date": "2027-01-01T04:42:08Z",
+  "version": "0.2.1",
+  "pub_date": "2027-01-01T06:43:57Z",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/ludiclab-code/Release/releases/download/typingdrill-v0.2.0/TypingDrill-Setup-0.2.0.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVlp6ZitVS21Dc1o3ZUdSTTJ4dTh1SCtMVlRtRWpBdlplSzR5UVpXVjZkQTE2RnlmeGdSME1QV3g1a2tmRk85by9VaGJ6aXdQMUk4LzVTTmdRTk5rOUdjTnYwNGJTYlF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzc4NTI4CWZpbGU6VHlwaW5nRHJpbGwtU2V0dXAtMC4yLjAuZXhlCXZlcnNpb246MC4yLjAKa1VtbDRrS2wwR3FIOUFLeWxuc2lNdmhSR2UxMHlpYVY1bEhSb29LOEE5NG1objZ3OWt6ZGQ3Z3FEZDBvK1h0RmRBUTZTMzR5bDg2NjgvbFM3ZjNDQnc9PQo="
+      "url": "https://github.com/ludiclab-code/Release/releases/download/typingdrill-v0.2.1/TypingDrill-Setup-0.2.1.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVUVlp6ZitVS21Dc2FyVGNscWZQeXJRSjZob2lvUHpWRW9ST3FsUTdlcDQxOERIQndXcElMcFl2Q2J3Z2J0cU9uMEV2VHBBK0txSlgwNnZMbUhRM3BuaVhCQVhQK1FySkFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Nzg1ODM3CWZpbGU6VHlwaW5nRHJpbGwtU2V0dXAtMC4yLjEuZXhlCXZlcnNpb246MC4yLjEKVXpuNzFXN0g4VW5nM09GRjFwcVdvcE1wNVR3SXN3cGl4VDNlWjgzWHBUN2RFa3AvV0poajl1djJ1Ty9XQk9XV1NRVThBYWFrOGV6WSs3NnVDNTY0Q3c9PQo="
     }
   }
 }
